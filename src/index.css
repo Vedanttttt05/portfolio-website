@@ -83,6 +83,14 @@ body::after {
   margin-inline: auto;
 }
 
+/*
+ * Mask for "rise-in" text reveals: hides only what's below the box, leaving
+ * room above and to the sides for tall/italic glyphs (e.g. Fraunces' italic l).
+ */
+@utility reveal-clip {
+  clip-path: inset(-0.6em -0.4em 0 -0.4em);
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {

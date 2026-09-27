@@ -30,32 +30,26 @@ export function Contact() {
   return (
     <section id="contact" className="wrap pb-16 pt-28 sm:pt-40">
       <p className="font-mono text-xs tracking-wider text-accent">05 — Contact</p>
-      <h2 className="mt-5 font-display text-[clamp(3rem,10vw,7rem)] font-medium leading-[0.95] tracking-[-0.035em]">
-        {words.map((w, i) => (
-          <span key={w} className="mr-[0.22em] inline-block overflow-hidden pb-[0.06em] align-bottom">
+      {/* The heading owns the in-view trigger: the words start fully masked, so they can't detect visibility themselves */}
+      <motion.h2
+        initial="hidden"
+        whileInView="shown"
+        viewport={{ once: true, margin: "-40px" }}
+        className="mt-5 font-display text-[clamp(3rem,10vw,7rem)] font-medium leading-[0.95] tracking-[-0.035em]"
+      >
+        {[...words, "reliable"].map((w, i) => (
+          <span key={w} className="reveal-clip mr-[0.22em] -mb-[0.25em] inline-block pb-[0.25em] align-bottom last:mr-0">
             <motion.span
-              className="inline-block"
-              initial={{ y: "105%" }}
-              whileInView={{ y: 0 }}
-              viewport={{ once: true }}
+              className={w === "reliable" ? "inline-block italic text-accent" : "inline-block"}
+              variants={{ hidden: { y: "160%" }, shown: { y: 0 } }}
               transition={{ duration: 0.9, ease: EASE, delay: i * 0.08 }}
             >
               {w}
+              {w === "reliable" && <span className="text-fg">.</span>}
             </motion.span>
           </span>
         ))}
-        <span className="inline-block overflow-hidden pb-[0.06em] align-bottom">
-          <motion.span
-            className="inline-block italic text-accent"
-            initial={{ y: "105%" }}
-            whileInView={{ y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.9, ease: EASE, delay: 0.24 }}
-          >
-            reliable<span className="text-fg">.</span>
-          </motion.span>
-        </span>
-      </h2>
+      </motion.h2>
 
       <Reveal delay={0.2}>
         <p className="mt-8 max-w-lg text-muted sm:text-lg">

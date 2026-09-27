@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 
 type Piece = { id: number; x: number; y: number; dx: number; dy: number; rot: number; color: string; size: number; round: boolean };
 
@@ -8,11 +8,9 @@ let seq = 0;
 
 export function Confetti() {
   const [pieces, setPieces] = useState<Piece[]>([]);
-  const reduce = useReducedMotion();
 
   useEffect(() => {
     const onBurst = (e: Event) => {
-      if (reduce) return;
       const { x, y, count } = (e as CustomEvent<{ x: number; y: number; count: number }>).detail;
       const batch = Array.from({ length: count }, () => {
         const angle = Math.random() * Math.PI * 2;
@@ -35,27 +33,30 @@ export function Confetti() {
     };
     window.addEventListener("app:burst", onBurst);
     return () => window.removeEventListener("app:burst", onBurst);
-  }, [reduce]);
+  }, []);
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-[96] overflow-hidden">
-      {pieces.map((p) => (
-        <motion.span
-          key={p.id}
-          className="absolute"
-          style={{
-            left: p.x,
-            top: p.y,
-            width: p.size,
-            height: p.round ? p.size : p.size * 0.5,
-            background: p.color,
-            borderRadius: p.round ? "999px" : "2px",
-          }}
-          initial={{ x: 0, y: 0, opacity: 1, rotate: 0, scale: 0.4 }}
-          animate={{ x: p.dx, y: [0, p.dy * 0.6, p.dy + 140], opacity: [1, 1, 0], rotate: p.rot, scale: 1 }}
-          transition={{ duration: 1.4, ease: [0.15, 0.7, 0.4, 1] }}
-        />
-      ))}
-    </div>
+    // Confetti only ever fires from a deliberate click, so it plays even when the OS asks for reduced motion
+    <MotionConfig reducedMotion="never">
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-[96] overflow-hidden">
+        {pieces.map((p) => (
+          <motion.span
+            key={p.id}
+            className="absolute"
+            style={{
+              left: p.x,
+              top: p.y,
+              width: p.size,
+              height: p.round ? p.size : p.size * 0.5,
+              background: p.color,
+              borderRadius: p.round ? "999px" : "2px",
+            }}
+            initial={{ x: 0, y: 0, opacity: 1, rotate: 0, scale: 0.4 }}
+            animate={{ x: p.dx, y: [0, p.dy * 0.6, p.dy + 140], opacity: [1, 1, 0], rotate: p.rot, scale: 1 }}
+            transition={{ duration: 1.4, ease: [0.15, 0.7, 0.4, 1] }}
+          />
+        ))}
+      </div>
+    </MotionConfig>
   );
 }

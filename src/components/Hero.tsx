@@ -18,12 +18,12 @@ function PlayfulWord({ text, delay = 0, className }: { text: string; delay?: num
   }, [delay, text.length]);
 
   return (
-    <span className={cn("inline-block pb-[0.1em] align-bottom", !revealed && "overflow-hidden", className)} aria-hidden>
+    <span className={cn("inline-block pb-[0.1em] align-bottom", !revealed && "reveal-clip", className)} aria-hidden>
       {Array.from(text).map((ch, i) => (
         <motion.span
           key={i}
           className="inline-block"
-          initial={{ y: "110%" }}
+          initial={{ y: "150%" }}
           animate={{ y: 0 }}
           transition={{ duration: 0.9, ease: EASE, delay: delay + i * 0.05 }}
         >
