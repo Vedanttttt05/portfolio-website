@@ -3,7 +3,7 @@ import { MotionConfig, motion } from "motion/react";
 
 type Piece = { id: number; x: number; y: number; dx: number; dy: number; rot: number; color: string; size: number; round: boolean };
 
-const COLORS = ["var(--c-terracotta)", "var(--c-sage)", "var(--c-ochre)", "var(--c-clay)"];
+const COLORS = ["var(--c-red)", "var(--c-blue)", "var(--c-green)", "var(--c-violet)", "var(--glow)"];
 let seq = 0;
 
 export function Confetti() {

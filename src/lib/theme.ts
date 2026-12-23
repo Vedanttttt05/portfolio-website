@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import { motionOn } from "./motion";
 
 export type Theme = "light" | "dark";
 
@@ -8,7 +9,7 @@ const read = (): Theme => (document.documentElement.dataset.theme === "light" ? 
 
 function apply(theme: Theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#1b1714" : "#f4eee3");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#13233a" : "#cfe4f3");
   try {
     localStorage.setItem("theme", theme);
   } catch {
@@ -31,9 +32,8 @@ export function useTheme() {
 /** Toggle the theme with a circular reveal from `origin` where supported. */
 export function toggleTheme(origin?: { x: number; y: number }) {
   const next: Theme = read() === "dark" ? "light" : "dark";
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if (!("startViewTransition" in document) || reduce) {
+  if (!("startViewTransition" in document) || !motionOn()) {
     apply(next);
     return;
   }

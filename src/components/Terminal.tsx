@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { education, experience, profile, projects, sections, skillGroups } from "../data";
+import { education, experience, profile, projects, sections, skillGroups, skillsIn } from "../data";
 import { scrollToId } from "../lib/scroll";
 import { toggleTheme } from "../lib/theme";
 import { cycleAccent } from "../lib/accent";
 import { getConfig } from "../lib/config";
-import { burst, openProject } from "../lib/utils";
+import { motionOn } from "../lib/motion";
+import { burst } from "../lib/utils";
+import { Overlay } from "./Overlay";
+import { link } from "./primitives";
 
 type Line = { id: number; kind: "in" | "out"; body: ReactNode };
 
@@ -20,7 +23,7 @@ const HELP: [string, string][] = [
   ["resume", "open my résumé"],
   ["goto <section>", "scroll to a section"],
   ["theme", "toggle light / dark"],
-  ["accent", "try a new colour"],
+  ["accent", "change the dot's colour"],
   ["joke", "backend humour"],
   ["coffee", "refuel"],
   ["clear", "clear the screen"],
@@ -32,6 +35,8 @@ const JOKES = [
   "A SQL query walks into a bar, walks up to two tables and asks: “Can I JOIN you?”",
   "There are 10 kinds of people: those who understand binary and those who don't.",
   "It works on my machine. Ship the machine.",
+  "Knock knock. Race condition. Who's there?",
+  "I know a joke about duplicate emails. I know a joke about duplicate emails.",
   "Why do backend devs love nature? It has no front end.",
   "Cache invalidation, naming things, and off-by-one errors walk into a bar.",
   "My code doesn't have bugs. It has undocumented features with 200 OK responses.",
@@ -41,18 +46,28 @@ const COMMANDS = [
   "help", "about", "whoami", "experience", "projects", "open", "skills", "education", "contact",
   "goto", "theme", "accent", "joke", "coffee", "resume", "clear", "sudo hire-vedant",
 ];
+/** Typed by itself when the terminal opens, to show how it works. */
+const EXAMPLE = "whoami";
 const SUGGESTIONS = ["help", "about", "projects", "resume", "joke", "accent", "contact"];
 let jokeIndex = Math.floor(Math.random() * JOKES.length);
 
 const Accent = ({ children }: { children: ReactNode }) => <span className="text-accent">{children}</span>;
 const Muted = ({ children }: { children: ReactNode }) => <span className="text-muted">{children}</span>;
 const Ext = ({ href, children }: { href: string; children: ReactNode }) => (
-  <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="underline decoration-line underline-offset-4 hover:text-accent hover:decoration-accent">
+  <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={link}>
     {children}
   </a>
 );
 
-function respond(input: string, clear: () => void): ReactNode {
+const places = [...sections, { id: "education", label: "Education" }];
+
+type Tools = {
+  clear: () => void;
+  /** Close the terminal, then do something on the page. */
+  leave: (then: () => void) => void;
+};
+
+function respond(input: string, { clear, leave }: Tools): ReactNode {
   const [name = "", ...args] = input.trim().split(/\s+/);
   const arg = args.join(" ").toLowerCase();
 
@@ -66,25 +81,23 @@ function respond(input: string, clear: () => void): ReactNode {
               <Muted>{d}</Muted>
             </div>
           ))}
-          <span className="col-span-2 mt-2 text-muted">psst — try <Accent>sudo hire-vedant</Accent></span>
+          <span className="col-span-2 mt-2 text-muted">psst, try <Accent>sudo hire-vedant</Accent></span>
         </div>
       );
     case "about":
     case "whoami":
       return (
         <p>
-          <Accent>{profile.name}</Accent> — {profile.role.toLowerCase()} based in {profile.location}. I work with Node.js,
-          TypeScript, Express.js, PostgreSQL and MongoDB, building scalable APIs, data pipelines and algorithmic trading
-          systems.
+          <Accent>{profile.name}</Accent>, {profile.role.toLowerCase()} in {profile.location}. {profile.summary}
         </p>
       );
     case "experience":
       return experience.map((j) => (
         <div key={j.company}>
-          <Accent>{j.role}</Accent> @ {j.company} <Muted>· {j.period}</Muted>
+          <Accent>{j.role}</Accent> at {j.company} <Muted>({j.period})</Muted>
           <ul className="mt-1 text-muted">
-            {j.points.slice(0, 2).map((p) => (
-              <li key={p}>– {p}</li>
+            {j.points.map((p) => (
+              <li key={p}>- {p}</li>
             ))}
           </ul>
         </div>
@@ -95,10 +108,10 @@ function respond(input: string, clear: () => void): ReactNode {
         <div>
           {projects.map((p) => (
             <div key={p.id}>
-              <button onClick={() => openProject(p.id)} className="text-accent hover:underline">
+              <button onClick={() => leave(() => scrollToId(`project-${p.id}`))} className="text-accent hover:underline">
                 {p.id}/
               </button>{" "}
-              <Muted>— {p.tagline}</Muted>
+              <Muted>{p.tagline}</Muted>
             </div>
           ))}
           <Muted>click one, or run `open &lt;name&gt;`</Muted>
@@ -108,7 +121,7 @@ function respond(input: string, clear: () => void): ReactNode {
     case "cat": {
       const p = projects.find((x) => x.id === arg || x.title.toLowerCase().includes(arg));
       if (!arg || !p) return <Muted>usage: open {projects.map((x) => x.id).join(" | ")}</Muted>;
-      openProject(p.id);
+      leave(() => scrollToId(`project-${p.id}`));
       return <Muted>opening {p.title}…</Muted>;
     }
     case "skills":
@@ -117,7 +130,7 @@ function respond(input: string, clear: () => void): ReactNode {
           {skillGroups.map((g) => (
             <div key={g.title} className="contents">
               <Accent>{g.title.toLowerCase()}</Accent>
-              <span>{g.items.join(", ")}</span>
+              <span>{skillsIn(g).join(", ")}</span>
             </div>
           ))}
         </div>
@@ -125,13 +138,13 @@ function respond(input: string, clear: () => void): ReactNode {
     case "education":
       return (
         <p>
-          <Accent>{education.degree}</Accent> — {education.school} <Muted>· {education.period}</Muted>
+          <Accent>{education.degree}</Accent>, {education.school} <Muted>({education.period})</Muted>
         </p>
       );
     case "resume":
     case "cv": {
       const url = getConfig().resumeUrl;
-      if (!url) return <Muted>résumé coming soon — ask me via `contact`.</Muted>;
+      if (!url) return <Muted>résumé coming soon. ask me via `contact`.</Muted>;
       window.open(url, "_blank", "noopener");
       return (
         <span>
@@ -154,10 +167,10 @@ function respond(input: string, clear: () => void): ReactNode {
       );
     case "goto":
     case "cd": {
-      const target = sections.find((s) => s.id === arg);
-      if (!target) return <Muted>usage: goto {sections.map((s) => s.id).join(" | ")}</Muted>;
-      setTimeout(() => scrollToId(target.id), 150);
-      return <Muted>→ {target.label}</Muted>;
+      const target = places.find((s) => s.id === arg);
+      if (!target) return <Muted>usage: goto {places.map((s) => s.id).join(" | ")}</Muted>;
+      leave(() => scrollToId(target.id));
+      return <Muted>going to {target.label.toLowerCase()}…</Muted>;
     }
     case "theme":
       toggleTheme();
@@ -185,9 +198,11 @@ function respond(input: string, clear: () => void): ReactNode {
       return null;
     case "sudo":
       if (arg === "hire-vedant" || arg === "hire vedant") {
-        burst(window.innerWidth / 2, window.innerHeight / 2, 70);
-        setTimeout(() => (window.location.href = `mailto:${profile.email}?subject=Let's%20work%20together`), 900);
-        return <span className="text-sage">✔ permission granted. opening mail client…</span>;
+        leave(() => {
+          burst(window.innerWidth / 2, window.innerHeight / 2, 70);
+          setTimeout(() => (window.location.href = `mailto:${profile.email}?subject=Let's%20work%20together`), 900);
+        });
+        return <span className="text-accent">permission granted. opening your mail app…</span>;
       }
       return <Muted>nice try.</Muted>;
     case "echo":
@@ -203,9 +218,9 @@ function respond(input: string, clear: () => void): ReactNode {
   }
 }
 
-export function Terminal() {
+function Session({ onClose }: { onClose: () => void }) {
   const [lines, setLines] = useState<Line[]>([
-    { id: 0, kind: "out", body: <Muted>Welcome! Type a command or tap one below.</Muted> },
+    { id: 0, kind: "out", body: <Muted>Type a command, or pick one below.</Muted> },
   ]);
   const [input, setInput] = useState("");
   const [history, setHistory] = useState<string[]>([]);
@@ -213,13 +228,23 @@ export function Terminal() {
   const nextId = useRef(1);
   const bodyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const touched = useRef(false);
+  /** What has been typed as an example so far. Null as soon as the line belongs to the visitor. */
+  const example = useRef<string | null>("");
+  const close = useRef(onClose);
+  close.current = onClose;
 
   const run = useCallback((raw: string) => {
     const cmd = raw.trim();
     if (!cmd) return;
     let cleared = false;
-    const out = respond(cmd, () => (cleared = true));
+    const out = respond(cmd, {
+      clear: () => (cleared = true),
+      leave: (then) => {
+        close.current();
+        // Wait until the page can scroll again
+        setTimeout(then, 60);
+      },
+    });
     if (cleared) {
       setLines([]);
     } else {
@@ -235,18 +260,20 @@ export function Terminal() {
 
   // Type out a first command so visitors see how it works
   useEffect(() => {
-    const cmd = "whoami";
-    const timers: number[] = [];
-    for (let i = 1; i <= cmd.length; i++) {
-      timers.push(window.setTimeout(() => !touched.current && setInput(cmd.slice(0, i)), 1600 + i * 85));
-    }
-    timers.push(
-      window.setTimeout(() => {
-        if (touched.current) return;
-        run(cmd);
-        setInput("");
-      }, 1600 + cmd.length * 85 + 400),
-    );
+    const type = (i: number) => {
+      if (example.current === null) return;
+      example.current = EXAMPLE.slice(0, i);
+      setInput(example.current);
+    };
+    const enter = () => {
+      if (example.current === null) return;
+      example.current = null;
+      setInput("");
+      run(EXAMPLE);
+    };
+    if (!motionOn()) return enter();
+    const timers = [...EXAMPLE].map((_, i) => window.setTimeout(() => type(i + 1), 585 + i * 85));
+    timers.push(window.setTimeout(enter, 900 + EXAMPLE.length * 85));
     return () => timers.forEach(clearTimeout);
   }, [run]);
 
@@ -256,9 +283,11 @@ export function Terminal() {
   }, [lines]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    touched.current = true;
     if (e.key === "Enter") {
-      run(input);
+      // Otherwise it would also press whatever has the focus once the terminal has closed
+      e.preventDefault();
+      run(example.current === null ? input : EXAMPLE);
+      example.current = null;
       setInput("");
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
@@ -281,6 +310,7 @@ export function Terminal() {
       const match = COMMANDS.find((c) => input && c.startsWith(input.toLowerCase()));
       if (match) {
         e.preventDefault();
+        example.current = null;
         setInput(match + (["open", "goto"].includes(match) ? " " : ""));
       }
     } else if (e.key === "l" && e.ctrlKey) {
@@ -290,14 +320,7 @@ export function Terminal() {
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-card shadow-[0_30px_80px_-30px_rgb(0_0_0/0.35)]">
-      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-        <span className="size-2.5 rounded-full bg-terracotta" />
-        <span className="size-2.5 rounded-full bg-ochre" />
-        <span className="size-2.5 rounded-full bg-sage" />
-        <span className="ml-3 truncate font-mono text-[11px] text-muted">vedant@portfolio: ~</span>
-      </div>
-
+    <>
       <div
         ref={bodyRef}
         data-lenis-prevent
@@ -305,19 +328,19 @@ export function Terminal() {
           if ((e.target as HTMLElement).closest("a,button") || window.getSelection()?.toString()) return;
           inputRef.current?.focus({ preventScroll: true });
         }}
-        className="no-scrollbar h-[300px] cursor-text overflow-y-auto overscroll-contain p-4 font-mono text-[12.5px] leading-relaxed sm:h-[360px] sm:p-5 sm:text-[13px]"
+        className="no-scrollbar min-h-0 grow cursor-text overflow-y-auto overscroll-contain pt-6 font-mono text-[0.9rem] leading-relaxed [mask-image:linear-gradient(transparent,#000_1.5rem)]"
       >
         {lines.map((l) => (
           <motion.div
             key={l.id}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             transition={{ duration: 0.25 }}
-            className={l.kind === "in" ? "mt-3 first:mt-0" : "mt-1 break-words"}
+            className={l.kind === "in" ? "mt-5 first:mt-0" : "mt-1 max-w-[52rem] break-words"}
           >
             {l.kind === "in" ? (
               <>
-                <Accent>➜</Accent> <Muted>~</Muted> {l.body}
+                <Accent>$</Accent> {l.body}
               </>
             ) : (
               l.body
@@ -325,15 +348,21 @@ export function Terminal() {
           </motion.div>
         ))}
 
-        <label className="mt-3 flex items-center gap-2 first:mt-0">
-          <Accent>➜</Accent>
-          <Muted>~</Muted>
+        <label className="mt-5 flex items-center gap-2 first:mt-0">
+          <Accent>$</Accent>
           <input
-            ref={inputRef}
+            ref={(el) => {
+              inputRef.current = el;
+              // Tells the dialog where to put the focus
+              el?.setAttribute("autofocus", "");
+            }}
             value={input}
             onChange={(e) => {
-              touched.current = true;
-              setInput(e.target.value);
+              // The first key replaces the example
+              const { value } = e.target;
+              const shown = example.current;
+              example.current = null;
+              setInput(shown && value.startsWith(shown) ? value.slice(shown.length) : value);
             }}
             onKeyDown={onKeyDown}
             aria-label="Terminal command"
@@ -342,25 +371,36 @@ export function Terminal() {
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="send"
-            className="min-w-0 flex-1 bg-transparent text-base text-fg caret-accent outline-none focus-visible:outline-none sm:text-[13px]"
+            className="min-w-0 flex-1 bg-transparent text-base text-fg caret-accent outline-none focus-visible:outline-none sm:text-[0.9rem]"
           />
         </label>
       </div>
 
-      <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-line px-3 py-2.5">
+      <ul className="flex shrink-0 flex-wrap gap-x-7 gap-y-1 py-7 font-mono text-[0.9rem] text-muted">
         {SUGGESTIONS.map((s) => (
-          <button
-            key={s}
-            onClick={() => {
-              touched.current = true;
-              run(s);
-            }}
-            className="shrink-0 rounded-md border border-line px-2.5 py-1 font-mono text-[11px] text-muted transition-colors hover:border-accent/50 hover:text-accent"
-          >
-            {s}
-          </button>
+          <li key={s}>
+            <button
+              onClick={() => {
+                if (example.current !== null) setInput("");
+                example.current = null;
+                run(s);
+              }}
+              className="py-1.5 transition-colors hover:text-accent"
+            >
+              {s}
+            </button>
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </>
+  );
+}
+
+/** Opened from the footer or with Ctrl K. */
+export function Terminal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Overlay open={open} onClose={onClose} label="Terminal">
+      <Session onClose={onClose} />
+    </Overlay>
   );
 }

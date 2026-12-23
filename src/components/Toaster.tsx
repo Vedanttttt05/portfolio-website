@@ -1,15 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { skyAt } from "../lib/sky";
 
+/** A line of text that fades in at the bottom of the screen for a moment. */
 export function Toaster() {
-  const [msg, setMsg] = useState<{ id: number; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ id: number; text: string; sky: string } | null>(null);
 
   useEffect(() => {
     let timer: number;
     const onToast = (e: Event) => {
-      setMsg({ id: Date.now(), text: (e as CustomEvent<string>).detail });
+      setMsg({ id: Date.now(), text: (e as CustomEvent<string>).detail, sky: skyAt(window.scrollY + window.innerHeight) });
       clearTimeout(timer);
-      timer = window.setTimeout(() => setMsg(null), 2200);
+      timer = window.setTimeout(() => setMsg(null), 2400);
     };
     window.addEventListener("app:toast", onToast);
     return () => {
@@ -19,19 +21,20 @@ export function Toaster() {
   }, []);
 
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-[90] flex justify-center px-4">
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-0 z-[90]">
       <AnimatePresence>
         {msg && (
-          <motion.div
+          <motion.p
             key={msg.id}
-            initial={{ opacity: 0, y: 16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="rounded-full bg-fg px-4 py-2 text-sm font-medium text-bg shadow-lg"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            style={{ "--sky": msg.sky } as CSSProperties}
+            className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[var(--sky)] from-50% to-transparent px-6 pb-8 pt-24 text-center"
           >
             {msg.text}
-          </motion.div>
+          </motion.p>
         )}
       </AnimatePresence>
     </div>

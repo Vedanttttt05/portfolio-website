@@ -47,8 +47,3 @@ export function useConfig() {
   }, []);
   return config;
 }
-
-export function openResume() {
-  const url = getConfig().resumeUrl;
-  if (url) window.open(url, "_blank", "noopener");
-}
