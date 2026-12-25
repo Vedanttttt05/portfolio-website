@@ -17,11 +17,16 @@ export function Dot() {
   );
 }
 
+/** Keeps the place of the dot while it's away, in the colour of the text. Absolute, because a block in here would put a line break into copied text. */
+export function StandIn({ shown, small }: { shown: boolean; small?: boolean }) {
+  return <span className={cn("absolute inset-0 rounded-full bg-current", shown ? `${small ? "scale-60" : "scale-100"} transition-transform delay-100 duration-300` : "scale-0")} />;
+}
+
 /**
  * A full stop the dot can visit. While it's away, one in the colour of the text
  * keeps its place (except with `late`, which stays empty until the first visit).
  */
-export function DotSlot({ id, late, onLand, onPress }: { id: string; late?: boolean; onLand?: () => void; onPress?: { label: string; run: () => void } }) {
+export function DotSlot({ id, late, size, onLand, onPress }: { id: string; late?: boolean; /** In small text the dot would hardly be seen */ size?: string; onLand?: () => void; onPress?: { label: string; run: () => void } }) {
   const ref = useRef<HTMLElement>(null);
   const land = useRef(onLand);
   land.current = onLand;
@@ -43,8 +48,7 @@ export function DotSlot({ id, late, onLand, onPress }: { id: string; late?: bool
     });
   }, [id]);
 
-  // Absolute, because a block in here would put a line break into copied text
-  const stand = <span className={cn("absolute inset-0 rounded-full bg-current", state === "away" ? "scale-100 transition-transform delay-100 duration-300" : "scale-0")} />;
+  const stand = <StandIn shown={state === "away"} small={!!size} />;
   return (
     <span className="whitespace-nowrap">
       {/* The real character, so that copied text has it too */}
@@ -60,7 +64,7 @@ export function DotSlot({ id, late, onLand, onPress }: { id: string; late?: bool
           {stand}
         </button>
       ) : (
-        <span ref={ref} aria-hidden className="stop">
+        <span ref={ref} aria-hidden className="stop" style={{ width: size, height: size }}>
           {stand}
         </span>
       )}

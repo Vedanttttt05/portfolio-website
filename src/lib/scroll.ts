@@ -51,9 +51,13 @@ export function destroySmoothScroll() {
 export function scrollToId(id: string) {
   const target = document.getElementById(id);
   if (id !== "top" && !target) return;
-  const top = id === "top" ? 0 : drawn(target!.getBoundingClientRect().top + window.scrollY);
+  scrollToY(id === "top" ? 0 : drawn(target!.getBoundingClientRect().top + window.scrollY));
+}
+
+/** Glide to an exact spot on the page. */
+export function scrollToY(top: number, duration = 1.4) {
   letGo();
-  if (lenis) lenis.scrollTo(top, { duration: 1.4, force: true });
+  if (lenis) lenis.scrollTo(top, { duration, force: true });
   else window.scrollTo({ top, behavior: motionOn() ? "smooth" : "auto" });
 }
 

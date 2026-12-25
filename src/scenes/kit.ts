@@ -1,4 +1,4 @@
-/** Shared by the four project animations and by the travelling dot (see lib/dot.ts). */
+/** Shared by the animations of the projects and the internship, and by the travelling dot (see lib/dot.ts). */
 
 export type Colours = {
   ink: string;
@@ -44,6 +44,8 @@ export interface Scene<S = unknown> {
   firsts: readonly number[];
   /** For a scene that works pixel by pixel: a bit less sharp on very large screens, and fewer frames on very fast ones. */
   heavy?: boolean;
+  /** From when until when the name is in pieces and can't be read. */
+  gone?: readonly [from: number, to: number];
   /** The whole story in words, for anyone who can't see it. */
   story: string;
   /** What's happening, from the given second on. */

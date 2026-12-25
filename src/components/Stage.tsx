@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { addAnchor, addAnimated } from "../lib/dot";
-import { motionOn } from "../lib/motion";
+import { motionOn, useMotionOn } from "../lib/motion";
+import { cn } from "../lib/utils";
 import { FONT, WEIGHT, type Colours, type DotPose, type Name, type Scene } from "../scenes/kit";
 
 /** Plays this many times, then comes to rest as it began: the name with its full stop. */
@@ -47,7 +48,26 @@ function density(w: number, h: number, heavy?: boolean) {
   return Math.min(device, Math.max(Math.min(1, Math.sqrt(PIXELS.most / (w * h))), Math.sqrt(PIXELS.heavy / (w * h))));
 }
 
-/** Plays a scene on a canvas around a project's name, while the dot is there. */
+/** What's happening in the drawing. All lines share one spot, so it's always as tall as the longest. */
+export function Captions({ scene, line }: { scene: Scene; line: number }) {
+  const moving = useMotionOn();
+  const lines = [...new Set(scene.captions.map(([, text]) => text))];
+  if (!moving) return <p className="max-w-[44em] text-muted">{lines.join(" ")}</p>;
+  return (
+    <div className="lead grid max-w-[24em]">
+      {lines.map((text) => (
+        <p
+          key={text}
+          className={cn("[grid-area:1/1] transition-[opacity,visibility]", text === scene.captions[line][1] ? "delay-150 duration-400" : "invisible opacity-0 duration-150")}
+        >
+          {text}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Plays a scene on a canvas around a name, while the dot is there. */
 export function useScene(id: string, scene: Scene) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const nameRef = useRef<HTMLHeadingElement>(null);
@@ -55,8 +75,12 @@ export function useScene(id: string, scene: Scene) {
   /** Which caption is up */
   const [line, setLine] = useState(0);
   const [resting, setResting] = useState(false);
+  /** Whether the name is in pieces */
+  const [gone, setGone] = useState(false);
   /** Whether there's a drawing on the canvas yet */
   const [ready, setReady] = useState(false);
+  /** Whether the dot is the full stop of the name right now */
+  const [home, setHome] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -65,9 +89,11 @@ export function useScene(id: string, scene: Scene) {
     let steps: ReturnType<Scene["setup"]> | null = null;
     let colours = readColours();
     let pose: DotPose = { x: 0, y: 0, r: 0 };
+    let stop: DotPose = pose;
     let [w, h, scale, t, since, rounds, shownLine] = [0, 0, 1, 0, 0, 0, 0];
     let held = false;
     let rest = false;
+    let apart = false;
     let stale = true;
     let alive = true;
 
@@ -79,12 +105,16 @@ export function useScene(id: string, scene: Scene) {
       ctx.restore();
       return found;
     };
+    const checkHome = () => setHome(held && Math.hypot(pose.x - stop.x, pose.y - stop.y) < stop.r);
     const paint = () => {
       if (!state) return;
       stale = false;
       pose = draw(t);
+      checkHome();
       const now = scene.captions.findLastIndex(([from]) => t >= from);
       if (now !== shownLine) setLine((shownLine = now));
+      const torn = !!scene.gone && t >= scene.gone[0] && t < scene.gone[1];
+      if (torn !== apart) setGone((apart = torn));
     };
 
     const begin = () => {
@@ -93,7 +123,9 @@ export function useScene(id: string, scene: Scene) {
       scale = density(w, h, scene.heavy);
       canvas.width = Math.round(w * scale);
       canvas.height = Math.round(h * scale);
-      return scene.setup(w, h, readName(nameRef.current!, box));
+      const name = readName(nameRef.current!, box);
+      stop = name.stop;
+      return scene.setup(w, h, name);
     };
     /** The next step of getting ready. True if it was the last. */
     const advance = () => {
@@ -165,6 +197,7 @@ export function useScene(id: string, scene: Scene) {
         },
         onHold: (h) => {
           held = h;
+          checkHome();
         },
       }),
     ];
@@ -208,5 +241,5 @@ export function useScene(id: string, scene: Scene) {
     };
   }, [id, scene]);
 
-  return { canvasRef, nameRef, line, resting, ready, replay: () => replay.current() };
+  return { canvasRef, nameRef, line, resting, gone, ready, home, replay: () => replay.current() };
 }

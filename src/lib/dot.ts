@@ -75,6 +75,11 @@ export const borrow = (a: Anchor) => {
   override = a;
 };
 
+/** Let it go back, unless something else has called it since. */
+export const release = (a: Anchor) => {
+  if (override === a) override = null;
+};
+
 /** A jump on the spot, `height` px high. */
 export const hop = (height: number) => {
   if (!flight && motionOn()) bounce = { v: Math.sqrt(2 * GRAVITY * height), t: 0 };

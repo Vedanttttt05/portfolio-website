@@ -16,7 +16,7 @@ export function Nav() {
   const { resumeUrl } = useConfig();
   const theme = useTheme();
   const at = useAt();
-  const here = projects.some((p) => p.id === at) ? "projects" : at;
+  const here = projects.some((p) => p.id === at) ? "projects" : at === "job" || at === "degree" ? "experience" : at;
   const [away, setAway] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -57,7 +57,7 @@ export function Nav() {
     <>
       <header
         className={cn(
-          "pointer-events-none fixed inset-x-0 top-0 z-50 transition-transform duration-500 ease-out has-[:focus-visible]:translate-y-0",
+          "pointer-events-none fixed inset-x-0 top-0 z-50 text-[1.125rem] transition-transform duration-500 ease-out has-[:focus-visible]:translate-y-0",
           away && scrolled && "-translate-y-full",
         )}
       >
@@ -117,6 +117,17 @@ export function Nav() {
               <button onClick={() => go(s.id)} className="grand">
                 {s.label}
               </button>
+              {s.id === "projects" && (
+                <ul className="mt-1 grid w-max grid-cols-[auto_auto] gap-x-8">
+                  {projects.map((p) => (
+                    <li key={p.id}>
+                      <button onClick={() => go(`project-${p.id}`)} aria-current={at === p.id || undefined} className={cn("py-1.5", at === p.id ? "text-fg" : "text-muted")}>
+                        {p.title}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
           {resumeUrl && (

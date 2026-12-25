@@ -176,13 +176,15 @@ export const outbox: Scene<S> = {
     const whole = line.length === letters.length;
     const on = (i: number, top = TOP.x) => ({ x: middle(letters[i]), y: letters[i].base - top * em });
 
-    const ew = clamp(em * 0.62, 74, 190);
+    const ew = clamp(em * 0.62, 56, 190);
     const eh = ew * 0.66;
-    const r = ew * 0.072;
+    const r = Math.max(5, ew * 0.072);
     const y = line[0].base - TOP.x * em - eh / 2;
     const ax = (middle(letters[0]) + middle(letters[1])) / 2;
     const to = whole ? word.length - 2 : word.indexOf("er");
-    const bx = (middle(letters[to]) + middle(letters[to + 1])) / 2;
+    // The letter before them is a tall one, and on a small phone the pile would cover it
+    const tall = letters[to - 1];
+    const bx = Math.max((middle(letters[to]) + middle(letters[to + 1])) / 2, tall.x + tall.w + ew / 2);
 
     const hyphen = word.indexOf("-");
     const at = whole ? hyphen : word.indexOf("m");
@@ -191,14 +193,17 @@ export const outbox: Scene<S> = {
     const p = clamp((ledge.x - ew * 0.14 - ax) / (bx - ax), 0.2, 0.8);
     const land = T.lift + ((T.crash - T.lift) * Math.PI) / Math.acos(1 - 2 * p);
 
-    const steps = whole ? [word.lastIndexOf("u"), hyphen - 2, word.indexOf("m")] : [hyphen - 2, word.indexOf("m")];
+    // Only letters with nothing standing on them
+    const steps = whole ? [word.lastIndexOf("u"), hyphen - 2, word.indexOf("m")] : [word.indexOf("a"), word.indexOf("e")];
     const time = (T.seal - T.go) / (steps.length + 1);
     const path: Stone[] = [
       { ...stop, at: 0, time: 0, hop: 0 },
       ...steps.map((i, k) => ({ x: on(i).x, y: on(i).y - r, r, at: T.go + time * (k + 1), time, hop: em * (k ? 0.36 : 0.42) })),
       { x: ax, y: y + eh * 0.08, r, at: T.seal, time, hop: em * 0.3 },
     ];
-    return { ew, eh, ax, bx, y, lift: y - eh * 0.72 - 8, land, ledge, path, stop, r };
+    // As high as there's room for, but not so steep that the trail runs into the label
+    const lift = Math.min(y - eh * 0.72 - 8, (bx - ax) * 0.38);
+    return { ew, eh, ax, bx, y, lift, land, ledge, path, stop, r };
   },
 
   draw(ctx, t, s, c) {

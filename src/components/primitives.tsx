@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { cn } from "../lib/utils";
 
 // The transition is only for hovering. Otherwise links would lag behind the text around them (see Ink)
@@ -15,8 +15,9 @@ export function Out({ href, className, children }: { href: string; className?: s
 }
 
 /** Text that starts out pale and takes on ink when you first get to it. Where the page rests on a project, that's low in the window. */
-export function Ink({ className, children }: { className?: string; children: ReactNode }) {
+export function Ink({ ref: outer, className, children }: { ref?: Ref<HTMLDivElement>; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  useImperativeHandle(outer, () => ref.current!);
   const [read, setRead] = useState(false);
   useEffect(() => {
     const seen = new IntersectionObserver(([e]) => e.isIntersecting && setRead(true), { rootMargin: "0px 0px -8% 0px" });

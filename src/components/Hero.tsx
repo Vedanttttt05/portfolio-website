@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { profile } from "../data";
 import { cycleAccent } from "../lib/accent";
 import { useConfig } from "../lib/config";
-import { hop } from "../lib/dot";
+import { borrow, hop, release, type Anchor } from "../lib/dot";
+import { motionOn } from "../lib/motion";
 import { EASE } from "../lib/utils";
 import { DotSlot } from "./Dot";
 import { Out } from "./primitives";
@@ -19,12 +20,30 @@ export function Hero() {
   const [landings, setLandings] = useState(0);
   const [first, last] = profile.name.split(" ");
 
-  // Two small hops, as a hint that it's alive. More would be nagging
+  // A small hop, as a hint that it's alive. Then it drops to the bottom edge and comes
+  // back up, as a hint that there's more down there. Doing it again would be nagging
+  const hinted = useRef(false);
   useEffect(() => {
-    if (landings !== 1) return;
-    const here = () => document.documentElement.dataset.at === "top" && hop(22);
-    const timers = [setTimeout(here, 5000), setTimeout(here, 12000)];
-    return () => timers.forEach(clearTimeout);
+    if (landings < 1 || hinted.current) return;
+    const untouched = () => window.scrollY < 4 && motionOn() && !document.querySelector("dialog[open]");
+    let floor: Anchor | null = null;
+    const timers = [
+      setTimeout(() => untouched() && hop(22), 4000),
+      setTimeout(() => {
+        const stop = document.querySelector("#top .stop");
+        if (!untouched() || !stop) return;
+        const box = stop.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const r = box.width * 0.36;
+        hinted.current = true;
+        borrow((floor = { id: "floor", el: stop, pose: () => ({ x, y: window.innerHeight - r - 6, r }) }));
+      }, 7500),
+      setTimeout(() => floor && release(floor), 9300),
+    ];
+    return () => {
+      timers.forEach(clearTimeout);
+      if (floor) release(floor);
+    };
   }, [landings]);
 
   return (

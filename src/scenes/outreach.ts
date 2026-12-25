@@ -264,6 +264,7 @@ export const outreach: Scene<S> = {
   still: 0,
   firsts: [0.85, 2.7, 2.75],
   heavy: true,
+  gone: [T.cities + 0.5, T.home + 1.9],
   story:
     "The word Outreach is made of sixteen thousand specks, one per company. Its eight letters turn into eight cities seen from above. The specks stream into three lanes, for web, AI and mail jobs, and then settle into a single sentence: Hi Asha, loved your docs. The dot is its full stop.",
   captions: [

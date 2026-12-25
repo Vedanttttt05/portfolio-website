@@ -62,15 +62,26 @@ let lately = 0;
 /** The most that `now` has been, wearing off slowly */
 let peak = 0;
 
-function places(): Place[] {
+/** Where the page can rest on something that reaches from `top` to `bottom` in the window. */
+function span(top: number, bottom: number) {
   const { scrollY, innerHeight } = window;
+  const from = top + scrollY - TOP;
+  const to = bottom + scrollY + BOTTOM - innerHeight;
+  const middle = Math.round((from + to) / 2);
+  return from < to ? { from, to } : { from: middle, to: middle };
+}
+
+function places(): Place[] {
   return Array.from(document.querySelectorAll("[data-hold]"), (el) => {
     const box = el.getBoundingClientRect();
-    const from = box.top + scrollY - TOP;
-    const to = box.bottom + scrollY + BOTTOM - innerHeight;
-    const middle = Math.round((from + to) / 2);
-    return from < to ? { el, from, to } : { el, from: middle, to: middle };
+    return { el, ...span(box.top, box.bottom) };
   });
+}
+
+/** The nearest scroll position that shows as much of it as fits, or with `end` the one that shows its end. */
+export function resting(top: number, bottom: number, end = false) {
+  const { from, to } = span(top, bottom);
+  return end ? to : clamp(window.scrollY, from, to);
 }
 
 const reach = () => REACH * window.innerHeight;

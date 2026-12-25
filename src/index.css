@@ -12,26 +12,20 @@
   font-stretch: 75% 125%;
   font-display: swap;
 }
-/* Only the letters needed to write हिन्दी and मराठी */
-@font-face {
-  font-family: "Anek Devanagari";
-  src: url("./assets/fonts/anek-devanagari.woff2") format("woff2");
-  font-weight: 390;
-  font-display: swap;
-  unicode-range: U+0900-097F;
-}
 
 @theme inline {
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   /* For words, a little deeper than the dot so that they stay readable all day */
   --color-accent: color-mix(in oklab, var(--accent) 82%, var(--fg));
-  --font-sans: "Anek Latin", "Anek Devanagari", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Anek Latin", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
 }
 
 :root {
   --edge: max(1.25rem, 3.5vw);
+  /* Running text. It grows on wide screens, or it would look lost under the giant names */
+  --text: clamp(1.125rem, 0.885rem + 0.5vw, 1.5rem);
   --fg: #1a2738;
   --muted: #4a5a6c;
   --c-red: #c02a1f;
@@ -133,7 +127,7 @@ body {
   scrollbar-color: auto;
   color: var(--fg);
   font-family: var(--font-sans);
-  font-size: 1.125rem;
+  font-size: var(--text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

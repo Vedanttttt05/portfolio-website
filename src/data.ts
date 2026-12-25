@@ -48,7 +48,10 @@ export type Project = {
   rest?: string;
   period: string;
   tagline: string;
+  /** The strongest three */
   points: string[];
+  /** The rest, for screens with room for it */
+  more?: string[];
   /** Shown as the project's stack. */
   tech: string[];
   /** Skills it also demonstrates (matched under "What I use", not listed in the stack). */
@@ -61,7 +64,7 @@ export const projects: Project[] = [
     id: "outbox",
     title: "nodemailer-outbox",
     period: "Dec 2026",
-    tagline: "An npm library that finds out whether an email went out before the crash, instead of blindly sending it again.",
+    tagline: "An npm library that keeps a crash from sending an email twice. Tests kill it at 100+ steps, with 0 duplicates.",
     points: [
       "Prevents duplicate emails after crashes with a Postgres outbox and IMAP checks of the Sent folder.",
       "Worker leases and row locking (SKIP LOCKED) mean an email with an unclear result is never blindly resent.",
@@ -79,13 +82,15 @@ export const projects: Project[] = [
     title: "Outreach",
     rest: "Automation Platform",
     period: "Oct 2026 – now",
-    tagline: "An automation platform that finds companies, works out who to write to, and drafts a personal email with an LLM that runs on your own machine.",
+    tagline: "Outreach crawls for companies with 24 workers at once, finds who to write to, and drafts a personal email with an LLM on your machine.",
     points: [
       "Indexed 16,000+ companies across 8 cities from Overture Maps, OpenStreetMap and YC, then removed the duplicates.",
-      "Crawls with 24 concurrent workers, per-host rate limits and robots.txt support, then grades contacts and checks MX records.",
       "Checks everything the local LLM writes with a JSON schema, Zod validation and grounding checks.",
-      "Runs jobs in a 3-lane queue with cancellation and crash recovery, behind a Fastify API of about 30 routes.",
       "Guards against repeat sends with a unique database constraint, a bounce breaker and IMAP reply tracking. 470 tests run in CI.",
+    ],
+    more: [
+      "Crawls with 24 concurrent workers, per-host rate limits and robots.txt support, then grades contacts and checks MX records.",
+      "Runs jobs in a 3-lane queue with cancellation and crash recovery, behind a Fastify API of about 30 routes.",
     ],
     tech: ["Node.js", "TypeScript", "Fastify", "PostgreSQL", "Prisma ORM", "Zod", "Ollama", "DuckDB", "Cheerio", "SMTP/IMAP", "Vitest", "GitHub Actions"],
     alsoUses: ["REST APIs", "Web scraping", "Job queues", "LLM integration", "JSON-schema output", "SQL"],
@@ -95,13 +100,13 @@ export const projects: Project[] = [
     id: "momentum",
     title: "Momentum",
     period: "Jun 2026 – now",
-    tagline: "A market-data pipeline and backtesting engine covering 20 years of daily prices on India's National Stock Exchange.",
+    tagline: "A data pipeline and backtester for 20 years of Indian stocks. It replays a day in 0.3 seconds, down from about 16.",
     points: [
       "ETL pipelines from Angel One, NSE archives and Yahoo Finance load daily prices for 3,000+ NSE stocks.",
       "Removed survivorship bias by rebuilding 1,022 delisted companies (2.29M candles), with split and bad-tick correction.",
-      "The event-driven backtester uses point-in-time inputs, realistic fills, trading costs and walk-forward validation.",
       "An in-memory typed-array store cut replay from about 16 seconds to 0.3 seconds per day.",
     ],
+    more: ["The event-driven backtester uses point-in-time inputs, realistic fills, trading costs and walk-forward validation."],
     tech: ["Node.js", "TypeScript", "PostgreSQL", "Prisma ORM", "Docker", "Vitest", "Angel One SmartAPI", "Yahoo Finance API"],
     alsoUses: ["ETL pipelines", "SQL"],
     links: [],
@@ -110,7 +115,7 @@ export const projects: Project[] = [
     id: "outly",
     title: "Outly",
     period: "Jul 2026 – now",
-    tagline: "My final-year major project: a social app for finding events nearby and chatting with the people going.",
+    tagline: "My final-year major project: a social app for finding events nearby and chatting with the people going, on 30+ REST APIs.",
     points: [
       "30+ REST APIs over 20+ PostgreSQL tables handle auth, events, friendships, chats and reviews.",
       "Chat and notifications arrive in real time over Socket.IO.",
@@ -184,12 +189,6 @@ export const education = {
   school: "Mumbai University",
   period: "Aug 2023 – May 2027",
   coursework: ["Data Structures", "Databases", "Operating Systems", "Software Engineering"],
-  /** Each language in its own script. */
-  languages: [
-    { name: "English", native: "English", lang: "en" },
-    { name: "Hindi", native: "हिन्दी", lang: "hi" },
-    { name: "Marathi", native: "मराठी", lang: "mr" },
-  ],
 };
 
 export const sections = [
