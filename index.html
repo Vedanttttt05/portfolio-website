@@ -21,18 +21,16 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Vedant Patil. Backend developer in Navi Mumbai, looking for an internship." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#13233a" />
+    <meta name="theme-color" content="#cfe4f3" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Ahead of the script, so that the page never appears in any other typeface -->
     <link rel="preload" href="/src/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
     <script>
-      // Resolve the theme before first paint to avoid a flash
+      // Light, unless the visitor has picked dark before. Set before first paint to avoid a flash
       (function () {
         var t;
         try { t = localStorage.getItem("theme"); } catch (e) {}
-        if (t !== "light" && t !== "dark") {
-          t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-        }
+        if (t !== "dark") t = "light";
         document.documentElement.dataset.theme = t;
         try { var a = localStorage.getItem("accent"); if (a) document.documentElement.dataset.accent = a; } catch (e) {}
         document.querySelector('meta[name="theme-color"]').setAttribute("content", t === "dark" ? "#13233a" : "#cfe4f3");

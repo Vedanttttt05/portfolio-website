@@ -5,7 +5,7 @@ import { motionOn } from "./motion";
 export type Theme = "light" | "dark";
 
 const listeners = new Set<() => void>();
-const read = (): Theme => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+const read = (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 
 function apply(theme: Theme) {
   document.documentElement.dataset.theme = theme;
@@ -25,7 +25,7 @@ export function useTheme() {
       return () => listeners.delete(cb);
     },
     read,
-    () => "dark" as Theme,
+    () => "light" as Theme,
   );
 }
 
