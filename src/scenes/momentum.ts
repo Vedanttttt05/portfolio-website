@@ -1,15 +1,23 @@
-import { gauss, inOut, jumping, lerp, random, seg, sine, smooth, squash, toss, type DotPose, type Scene } from "./kit";
+import { gauss, inOut, jumping, lerp, out, random, seg, sine, smooth, squash, toss, type DotPose, type Scene, type Stone } from "./kit";
 
 /**
  * Momentum. Price lines grow out of the full stop. First only the companies that
  * survived, and everything looks brilliant. Then the delisted ones are put back and
- * the average (the dot) sinks to where it really was. Then a replay at the old speed
- * and at the new one, which takes a true 0.3 seconds. The prices are made up; the
- * caption says so.
+ * the average (the dot) sinks to where it really was. Then the paper account: the dot
+ * goes along the line month by month and books each one. It's killed in the middle of
+ * a step, falls back to the last one that was booked, and goes on from there. The
+ * prices are made up; the caption says so.
  */
 
-const T = { go: 0.6, draw: 1.1, drawn: 3.7, delisted: 4.7, honest: 7.1, back: 9.4, start: 10.2, dash: 12.8, fade: 15.8, home: 17, end: 17.6 };
-const DASH = 0.3;
+const T = { go: 0.6, draw: 1.1, drawn: 3.7, delisted: 4.7, honest: 7.1, back: 9.4, start: 10.2, kill: 12.35, again: 13.6, fade: 15.8, home: 17, end: 17.6 };
+/** How many months the dot books, and how many of them before it's killed */
+const MONTHS = 7;
+const SAFE = 3;
+/** How long a step takes, and the fall back after the kill */
+const STEP = 0.4;
+const FALL = 0.28;
+/** When a month is booked */
+const booked = (i: number) => (i <= SAFE ? T.start + 0.15 + i * 0.55 : T.again + (i - SAFE) * 0.45);
 const SURVIVORS = 44;
 const DELISTED = 26;
 const STEPS = 170;
@@ -54,13 +62,13 @@ export const momentum: Scene<S> = {
   still: T.honest + 0.8,
   firsts: [0.4, 4.3, 4.35],
   story:
-    "Dozens of made-up price lines fan out from the full stop after the word Momentum, and climb. Then the lines of delisted companies are added, most of them falling and stopping early, and the average sinks to its true level. Finally the dot replays the average line: slowly at first, then in 0.3 seconds.",
+    "Dozens of made-up price lines fan out from the full stop after the word Momentum, and climb. Then the lines of delisted companies are added, most of them falling and stopping early, and the average sinks to its true level. Finally the dot goes along the average line in seven steps, one for each month, and marks each as booked. In the middle of the fourth step the program is killed. The dot falls back to the third mark, and once the program runs again, it goes on from there to the end.",
   captions: [
-    [0, "20 years of prices for 3,000+ stocks. (These\u00a0squiggles\u00a0are\u00a0made\u00a0up.)"],
-    [T.delisted, "Now with the 1,022 companies that didn't make it. Leave them out and every strategy looks brilliant."],
-    [T.back + 0.3, "Replaying one day used to take about 16 seconds."],
-    [T.dash, "Now it takes 0.3. That was it."],
-    [T.fade + 0.6, "20 years of prices for 3,000+ stocks. (These\u00a0squiggles\u00a0are\u00a0made\u00a0up.)"],
+    [0, "20 years of prices for Indian stocks. (These\u00a0squiggles\u00a0are\u00a0made\u00a0up.)"],
+    [T.delisted, "Now with the companies that didn't make it. Leave them out and every strategy looks brilliant."],
+    [T.back + 0.3, "Then it trades on paper, month by month."],
+    [T.kill, "Kill it halfway through a step, and it goes on from the last one it booked."],
+    [T.fade + 0.6, "20 years of prices for Indian stocks. (These\u00a0squiggles\u00a0are\u00a0made\u00a0up.)"],
   ],
 
   *setup(w, h, { em, letters, stop }) {
@@ -102,6 +110,8 @@ export const momentum: Scene<S> = {
     };
     const kEnd = (s.x1 - s.x0) / dx;
     const shown = 1 - smooth(seg(t, T.fade, T.fade + 0.9));
+    /** While the program is down, only what's booked keeps its colour */
+    const power = shown * (1 - 0.6 * (out(seg(t, T.kill, T.kill + 0.2)) - smooth(seg(t, T.again - 0.35, T.again))));
     ctx.lineJoin = "round";
 
     const plot = (value: (k: number) => number, upTo: number) => {
@@ -123,18 +133,18 @@ export const momentum: Scene<S> = {
     if (upTo > 0 && shown > 0) {
       ctx.strokeStyle = c.ink;
       ctx.lineWidth = 1;
-      ctx.globalAlpha = lerp(0.24, 0.15, sink) * shown;
+      ctx.globalAlpha = lerp(0.24, 0.15, sink) * power;
       for (const l of s.survivors) plot(at(l), upTo);
 
       const fall = sine(seg(t, T.delisted, T.honest - 0.2)) * STEPS;
       if (fall > 0) {
         for (const l of s.delisted) {
           const k = Math.min(fall, l.end);
-          ctx.globalAlpha = 0.34 * shown;
+          ctx.globalAlpha = 0.34 * power;
           plot(at(l), k);
           const closed = seg(fall, l.end, l.end + 6);
           if (closed > 0) {
-            ctx.globalAlpha = 0.65 * closed * shown;
+            ctx.globalAlpha = 0.65 * closed * power;
             ctx.fillStyle = c.ink;
             ctx.beginPath();
             ctx.arc(X(l.end), Y(l.y[l.end]), 2.3, 0, Math.PI * 2);
@@ -143,7 +153,7 @@ export const momentum: Scene<S> = {
         }
       }
 
-      ctx.globalAlpha = 0.95 * shown;
+      ctx.globalAlpha = 0.95 * power;
       ctx.lineWidth = 2.2;
       plot(average, upTo);
     }
@@ -166,31 +176,32 @@ export const momentum: Scene<S> = {
       return { ...toss(seg(t, T.back, T.start), e.x, e.y, home.x, home.y, s.unit * 0.3), r: s.r };
     }
 
-    // The old replay creeps along in small, tired steps. The new one doesn't.
-    const creep = (() => {
-      const n = 5;
-      const step = seg(t, T.start + 0.25, T.dash) * n;
-      const i = Math.floor(step);
-      return ((Math.min(n, i + smooth(seg(step - i, 0.35, 1))) / n) * kEnd) * 0.075;
-    })();
-    const dash = seg(t, T.dash, T.dash + DASH);
-    const k = lerp(creep, kEnd, dash);
-
-    if (dash > 0 && shown > 0) {
-      ctx.globalAlpha = (1 - smooth(seg(t, T.dash + DASH, T.dash + 1.5))) * shown;
-      ctx.strokeStyle = c.accent;
+    // What's booked is a line of its own, with a mark for every month
+    const month = (i: number) => (kEnd * i) / MONTHS;
+    let k = 0;
+    for (let i = 1; i <= MONTHS; i++) k = lerp(k, month(i), out(seg(t, booked(i), booked(i) + 0.2)));
+    if (k > 0 && shown > 0) {
+      ctx.globalAlpha = shown;
+      ctx.strokeStyle = ctx.fillStyle = c.accent;
       ctx.lineWidth = 3;
-      ctx.beginPath();
-      const a = kEnd * 0.075;
-      ctx.moveTo(X(a), Y(average(a)));
-      for (let i = Math.ceil(a); i <= k; i++) ctx.lineTo(X(i), Y(average(i)));
-      ctx.lineTo(X(k), Y(average(k)));
-      ctx.stroke();
+      plot(average, k);
+      for (let i = 1; i <= MONTHS && t > booked(i); i++) {
+        ctx.beginPath();
+        ctx.arc(X(month(i)), Y(average(month(i))), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     if (t < T.fade) {
-      const stop = squash(t - T.dash - DASH, 0.35);
-      return { ...on(k), sx: 2 - stop, sy: 1 / (2 - stop) };
+      const stone = (i: number, at = booked(i)): Stone => ({ ...on(month(i)), at, time: STEP, hop: s.unit * 0.13 });
+      const steps = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => stone(from + i));
+      // It would have landed half a step after the kill
+      const before = (time: number) => jumping(time, [stone(0, 0), ...steps(1, SAFE), stone(SAFE + 1, T.kill + STEP / 2)]);
+      if (t < T.kill) return before(t);
+      const last = stone(SAFE, T.kill + FALL);
+      if (t >= last.at) return jumping(t, [last, ...steps(SAFE + 1, MONTHS)]);
+      const top = before(T.kill);
+      return { ...toss(seg(t, T.kill, last.at), top.x, top.y, last.x, last.y, 0), r: s.r };
     }
     const e = on(kEnd);
     return jumping(t, [

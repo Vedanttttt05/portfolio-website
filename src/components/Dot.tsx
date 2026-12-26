@@ -18,7 +18,7 @@ export function Dot() {
 }
 
 /** Keeps the place of the dot while it's away, in the colour of the text. Absolute, because a block in here would put a line break into copied text. */
-export function StandIn({ shown, small }: { shown: boolean; small?: boolean }) {
+function StandIn({ shown, small }: { shown: boolean; small?: boolean }) {
   return <span className={cn("absolute inset-0 rounded-full bg-current", shown ? `${small ? "scale-60" : "scale-100"} transition-transform delay-100 duration-300` : "scale-0")} />;
 }
 

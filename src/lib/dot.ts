@@ -25,6 +25,8 @@ export type Animated = { el: Element; frame: (dt: number) => void; leave: () => 
 const GRAVITY = 3200;
 /** Above this scroll speed (px/s) the visitor is passing through, so the dot waits. */
 const PASSING = 2400;
+/** Below this one (px/s) the page has come to rest. */
+const RESTING = 30;
 /** The element's own size in px. It's scaled from this. */
 export const DOT_SIZE = 40;
 
@@ -85,6 +87,11 @@ export const hop = (height: number) => {
   if (!flight && motionOn()) bounce = { v: Math.sqrt(2 * GRAVITY * height), t: 0 };
 };
 
+function onScreen(a: Anchor) {
+  const { y } = a.pose();
+  return y > 0 && y < window.innerHeight;
+}
+
 function whereabouts(): Anchor | null {
   const vh = window.innerHeight;
   const max = document.documentElement.scrollHeight - vh;
@@ -100,9 +107,15 @@ function whereabouts(): Anchor | null {
 
   for (const p of places) p.off = Math.abs(p.y - vh * 0.5);
   const nearest = (list: typeof places) => list.reduce((best, p) => (p.off < best.off ? p : best));
-  // Only what's properly in view counts. Between two places, it stays with the last one
+  // Only what's properly in view counts. Between two places, it stays with the last one,
+  // unless the page comes to rest where only another one can be seen
   const inView = places.filter((p) => p.y > vh * 0.08 && p.y < vh * 0.84);
-  if (!inView.length) return base ?? nearest(places).a;
+  if (!inView.length) {
+    if (!base) return nearest(places).a;
+    if (scrollSpeed > RESTING || onScreen(base)) return base;
+    const seen = places.filter((p) => onScreen(p.a));
+    return seen.length ? nearest(seen).a : base;
+  }
   const best = nearest(inView);
   const now = inView.find((p) => p.a === base);
   return now && now.off < best.off + 30 ? now.a : best.a;

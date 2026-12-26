@@ -24,7 +24,7 @@ npm run build    # type-check, then build into dist/
 | --- | --- |
 | `src/data.ts` | All the content: projects, experience, skills, education |
 | `public/config.json` | The link to my resume, which can change without a rebuild |
-| `src/scenes/` | One animation per project and one for the internship, each a pure function of time |
+| `src/scenes/` | One animation per project, each a pure function of time |
 | `src/lib/dot.ts` | Where the full stop is, and how it gets there |
 | `src/lib/magnet.ts` | How the page holds on to a project while you scroll |
 

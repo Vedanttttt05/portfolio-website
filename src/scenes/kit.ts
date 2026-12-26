@@ -1,4 +1,4 @@
-/** Shared by the animations of the projects and the internship, and by the travelling dot (see lib/dot.ts). */
+/** Shared by the animations of the projects and by the travelling dot (see lib/dot.ts). */
 
 export type Colours = {
   ink: string;
@@ -83,7 +83,8 @@ export function toss(p: number, x0: number, y0: number, x1: number, y1: number, 
   const up = Math.sqrt(y0 - top);
   const down = Math.sqrt(y1 - top);
   const turn = up / (up + down || 1);
-  const y = p < turn ? top + (y0 - top) * (1 - p / turn) ** 2 : top + (y1 - top) * ((p - turn) / (1 - turn)) ** 2;
+  // With nothing to fall at the end (`turn` is 1), the second half would divide by zero
+  const y = p < turn || turn === 1 ? top + (y0 - top) * (1 - p / turn) ** 2 : top + (y1 - top) * ((p - turn) / (1 - turn)) ** 2;
   return { x: lerp(x0, x1, p), y };
 }
 

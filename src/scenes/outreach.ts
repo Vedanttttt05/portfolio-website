@@ -268,10 +268,10 @@ export const outreach: Scene<S> = {
   story:
     "The word Outreach is made of sixteen thousand specks, one per company. Its eight letters turn into eight cities seen from above. The specks stream into three lanes, for web, AI and mail jobs, and then settle into a single sentence: Hi Asha, loved your docs. The dot is its full stop.",
   captions: [
-    [0, "16,000+ companies across 8 cities. One\u00a0speck\u00a0each."],
+    [0, "16,000+ companies from 8 cities so far. One\u00a0speck\u00a0each."],
     [T.lanes + 0.3, "Finding, checking and sending run side by side."],
     [T.text + 0.4, "And at the end, one personal first line."],
-    [T.home + 0.7, "16,000+ companies across 8 cities. One\u00a0speck\u00a0each."],
+    [T.home + 0.7, "16,000+ companies from 8 cities so far. One\u00a0speck\u00a0each."],
   ],
 
   *setup(w, h, name) {

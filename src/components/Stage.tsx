@@ -79,8 +79,6 @@ export function useScene(id: string, scene: Scene) {
   const [gone, setGone] = useState(false);
   /** Whether there's a drawing on the canvas yet */
   const [ready, setReady] = useState(false);
-  /** Whether the dot is the full stop of the name right now */
-  const [home, setHome] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -89,7 +87,6 @@ export function useScene(id: string, scene: Scene) {
     let steps: ReturnType<Scene["setup"]> | null = null;
     let colours = readColours();
     let pose: DotPose = { x: 0, y: 0, r: 0 };
-    let stop: DotPose = pose;
     let [w, h, scale, t, since, rounds, shownLine] = [0, 0, 1, 0, 0, 0, 0];
     let held = false;
     let rest = false;
@@ -105,12 +102,10 @@ export function useScene(id: string, scene: Scene) {
       ctx.restore();
       return found;
     };
-    const checkHome = () => setHome(held && Math.hypot(pose.x - stop.x, pose.y - stop.y) < stop.r);
     const paint = () => {
       if (!state) return;
       stale = false;
       pose = draw(t);
-      checkHome();
       const now = scene.captions.findLastIndex(([from]) => t >= from);
       if (now !== shownLine) setLine((shownLine = now));
       const torn = !!scene.gone && t >= scene.gone[0] && t < scene.gone[1];
@@ -123,9 +118,7 @@ export function useScene(id: string, scene: Scene) {
       scale = density(w, h, scene.heavy);
       canvas.width = Math.round(w * scale);
       canvas.height = Math.round(h * scale);
-      const name = readName(nameRef.current!, box);
-      stop = name.stop;
-      return scene.setup(w, h, name);
+      return scene.setup(w, h, readName(nameRef.current!, box));
     };
     /** The next step of getting ready. True if it was the last. */
     const advance = () => {
@@ -197,7 +190,6 @@ export function useScene(id: string, scene: Scene) {
         },
         onHold: (h) => {
           held = h;
-          checkHome();
         },
       }),
     ];
@@ -241,5 +233,5 @@ export function useScene(id: string, scene: Scene) {
     };
   }, [id, scene]);
 
-  return { canvasRef, nameRef, line, resting, gone, ready, home, replay: () => replay.current() };
+  return { canvasRef, nameRef, line, resting, gone, ready, replay: () => replay.current() };
 }
